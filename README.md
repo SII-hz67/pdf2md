@@ -2,6 +2,8 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
+[English](README_EN.md) | 简体中文
+
 把电子版或扫描版 PDF 转换为可读 Markdown、结构化页面数据和适合 LLM/RAG 使用的语料。
 
 项目重点不是简单提取文字，而是尽量保留物理页码、阅读顺序、插图、展示公式和质量证据。核心流程不包含按论文标题、作者或已知公式写死的专项规则。
