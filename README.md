@@ -17,10 +17,9 @@
 - 使用公式框内的 PDF 原生文字证据修复拆散单词、近似错词、编号和尾部 OCR 噪声。
 - 将正文中的变量、上下标、希腊字母和相邻数学片段规范为行内 LaTeX。
 - 规范摘要、关键词、题词、跨栏列表和参考文献结构。
-- 生成确定性的页面、图片、公式、引用和视觉 QA 报告。
-- 可选接入 OpenAI 兼容的 Unlimited-OCR 服务，对低质量问题页进行质量门控替换。
+- 生成页面、图片、公式、引用和版面检查报告，方便快速定位需要复查的内容。
 
-当前自动化测试覆盖统一流水线、论文转换、公式输出、参考文献、阅读顺序、Unlimited-OCR fallback 和视觉 QA。
+当前自动化测试覆盖统一流水线、论文转换、公式输出、参考文献、阅读顺序和版面检查。
 
 ## 处理流程
 
@@ -31,7 +30,7 @@ PDF
   -> CodeFormulaV2 展示公式 LaTeX
   -> 原 PDF 插图裁切
   -> 通用正文、引用与公式规范化
-  -> Markdown + JSONL + QA 报告
+  -> Markdown + JSONL + 转换检查报告
 ```
 
 `paper2md.py` 面向完整学术论文；`pdf2md.py` 面向通用 PDF、语料构建和分阶段处理。
@@ -146,39 +145,25 @@ output/<document>/
 --ocr-mode off
 ```
 
-清晰的 200–300 DPI 扫描页通常效果较好。倾斜、透印、手写内容、复杂表格和低分辨率公式仍应结合 QA 和原页渲染检查。
+清晰的 200–300 DPI 扫描页通常效果较好。转换完成后，可以使用下方的检查报告快速抽查结果。
 
-纯图片 PDF 没有原生文字层，因此公式框的文字交叉校验能力会受限；展示公式仍由 CodeFormulaV2 识别，但细小上下标和符号的风险高于电子版论文。
+## 转换结果检查
 
-## 可选 Unlimited-OCR fallback
+每次转换都会生成两个检查文件：
 
-Unlimited-OCR 应部署在独立的 NVIDIA GPU/SGLang 环境中。本项目只包含轻量客户端，不会默认连接外部服务。
+- `qa_report.md`：直接打开阅读，列出程序发现的可疑页面或内容；
+- `qa_report.json`：保存相同检查信息，供其他程序读取。
 
-```powershell
-python pdf2md.py "C:\path\to\document.pdf" `
-  --backend docling `
-  --unlimited-ocr-fallback `
-  --unlimited-ocr-server-url http://127.0.0.1:10000 `
-  --language zh `
-  --domain general_pdf
-```
-
-fallback 默认重试紧凑文本少于 80 个字符或未通过质量检查的页面。只有候选文本可用且评分更高时才替换 Docling 结果；视觉空白页不会发送给模型。
-
-如服务需要认证，通过 `UNLIMITED_OCR_API_KEY` 环境变量传入。不要把密钥写入命令、URL、源码或提交记录。配置远程 URL 会把页面渲染图发送给该服务，请先确认数据处理与保留政策。
-
-## QA 与验收
-
-`qa_report.md` 供人工阅读，`qa_report.json` 供自动化处理。检查范围包括：
+文件名中的 QA 是“质量检查”（Quality Assurance）的缩写。它不是另一套转换流程，也不要求用户掌握专门的验收方法。程序主要检查：
 
 - 缺页、重复页、空页和弱文本页；
 - 文字层乱码和控制字符；
 - 图片、公式和占位符数量；
 - 展示公式未解析或疑似 OCR 噪声；
 - 参考文献编号与跨栏续行；
-- 启发式阅读顺序问题。
+- 可能的阅读顺序问题。
 
-启用代表页视觉 QA：
+如需生成代表页面的预览图进行抽查：
 
 ```powershell
 python pdf2md.py "C:\path\to\document.pdf" `
@@ -187,7 +172,7 @@ python pdf2md.py "C:\path\to\document.pdf" `
   --visual-sample-limit 12
 ```
 
-确定性 QA 通过不等于复杂版面一定完美。多栏页面、跨页图片、密集表格和扫描公式仍应对照联系表或原 PDF 抽查。
+报告没有发现问题时，表示自动检查项目已通过。重要文档仍建议打开生成的 Markdown 和代表页预览确认最终效果。
 
 ## 测试
 
@@ -197,43 +182,23 @@ python -m unittest discover -s tests -v
 
 GitHub Actions 会执行源码编译检查和完整单元测试。
 
-## 仓库内容边界
-
-仓库只应包含源代码、测试和可公开的说明文档。以下内容已由 `.gitignore` 排除：
-
-- 输入 PDF 与其他受版权保护的原材料；
-- Docling 模型、虚拟环境和依赖缓存；
-- OCR 服务密钥与本地环境文件；
-- 生成的 Markdown、图片、语料和 QA 产物；
-- 内部项目交接记录。
-
-提交测试样例前，请确认拥有再分发权，并优先使用合成或明确许可的数据。
-
 ## 主要文件
 
 - `paper2md.py`：学术论文一键转换入口。
 - `build_paper_readable_md.py`：论文结构、公式、插图与引用规范化。
 - `pdf2md.py`：通用 PDF 到语料的统一流水线。
-- `pdf_to_agent.py`：文字层、Docling、Marker 与 Unlimited-OCR 后端编排。
+- `pdf_to_agent.py`：文字层与 Docling 后端编排。
 - `export_docling_layout_blocks.py`：Docling 文档树布局块导出。
-- `qa_report.py`：确定性文本与资源 QA。
-- `visual_qa.py`：代表页渲染和视觉指标。
-- `unlimited_ocr_backend.py`：OpenAI 兼容远程 OCR 客户端。
+- `qa_report.py`：生成文本与资源检查报告。
+- `visual_qa.py`：生成代表页面预览和版面指标。
 - `tests/`：单元与回归测试。
 
 更详细的设计与使用说明见 `PDF_TO_CORPUS_GUIDE.md`。
-
-## 已知限制
-
-- 表格的结构化重建仍在改进。
-- 极复杂多栏、跨页图表和密集脚注可能需要人工 QA。
-- 公式 OCR 准确率取决于公式框检测、扫描质量和模型版本。
-- Unlimited-OCR 的真实效果取决于用户自行部署的服务与模型。
 
 ## 许可证
 
 本项目拥有版权的代码和项目文档采用 [Apache License 2.0](LICENSE) 许可。
 
-第三方依赖、模型权重和外部 OCR 服务继续遵循各自的许可证或服务条款。用户输入的 PDF、论文、教材以及由其转换生成的内容也不会因使用本项目而自动获得 Apache-2.0 授权；使用者应自行确认相关材料的处理、使用和再分发权限。
+第三方依赖和模型权重继续遵循各自的许可证。用户输入的 PDF、论文、教材以及由其转换生成的内容也不会因使用本项目而自动获得 Apache-2.0 授权；使用者应自行确认相关材料的处理、使用和再分发权限。
 
 安全与隐私说明见 `SECURITY.md`，贡献说明见 `CONTRIBUTING.md`。
