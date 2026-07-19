@@ -1,0 +1,67 @@
+# Input documents and generated corpora stay local. Do not publish source PDFs
+# unless their redistribution rights have been verified separately.
+docs/*
+!docs/.gitkeep
+
+input/
+inputs/
+samples/private/
+
+llm_corpus/*
+!llm_corpus/.gitkeep
+
+output/*
+!output/.gitkeep
+
+# Large or local-only intermediates
+current*.pdf
+*.pdf
+*.zip
+*.tgz
+*.tar
+*.tar.gz
+
+# Local project notes and data-derived documents
+PROJECT_STATUS_HANDOFF.md
+PDF_BOOK_PAPER_TO_MD_ROADMAP.md
+工程力学_静力学_学习文档.md
+make_mechanics_docling_caption_crop_demo.py
+make_mechanics_equation_crop_demo.py
+make_mechanics_figure_crop_demo.py
+make_mechanics_image_demo.py
+run_mechanics_figure_crop_batches.py
+
+# Python/runtime caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets*.json
+
+# Local dependency/cache folders
+.docling-models/
+.ocrpkgs/
+.packages/
+.packages2/
+.tmp/
+.vendor/
+packages2/
+pip/
+wheels/
+agent_ready*/
+mechanics_md_batches/
+assets/mechanics_*/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

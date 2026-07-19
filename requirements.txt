@@ -1,0 +1,7 @@
+docling>=2.113.0,<3
+numpy>=2,<3
+opencv-python-headless>=4.10,<6
+Pillow>=10,<13
+pypdf>=5,<7
+pypdfium2>=4.30,<6
+
